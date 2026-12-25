@@ -79,9 +79,13 @@ function handle(m){
   if(m.t==='here'&&state==='idle')stat('The big screen is ready',true);
   if(m.t==='unknown'){clear();setState('failed');say('Hmm, a mystery gift','The big screen doesn’t know this tag. Check that it has the right gift list loaded.')}
   if(m.t==='queued'&&state!=='opened'){clear();setState('queued');say('You’re up next!','Another gift is being unwrapped. Yours follows right after.');stat('Waiting for your turn',true)}
-  if(m.t==='opening'&&state!=='opened'){clear();setState('opened');say('Look at the big screen!','Your gift is being unwrapped right now.');stat('Merry Christmas',true);navigator.vibrate&&navigator.vibrate([60,40,60,40,160]);setTimeout(burst,250)}
+  if(m.t==='opening'&&state!=='opened'){clear();openedAt=Date.now();setState('opened');say('Look at the big screen!','Your gift is being unwrapped right now.');stat('Merry Christmas',true);navigator.vibrate&&navigator.vibrate([60,40,60,40,160]);setTimeout(burst,250)}
 }
 function connect(){net=Link.link(room,{onMsg:handle,onUp(put){const i=Math.random().toString(36).slice(2,12);if(state==='idle')put({t:'hello',g:code,n,i});if(state==='sending')put({t:'open',g:code,n,i})}})}
+/* Scanning another tag can land in this same tab with only the part after # changed, which browsers don't treat as a new page. Start fresh. */
+addEventListener('hashchange',()=>location.reload());
+addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+let openedAt=0;document.addEventListener('visibilitychange',()=>{if(!document.hidden&&state==='opened'&&Date.now()-openedAt>20000)location.reload()});
 $('open').onclick=()=>{
   clear();setState('sending');say('Here it comes…','Eyes on the big screen!');
   send('open');
